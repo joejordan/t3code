@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useClientSettings } from "~/hooks/useSettings";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
 import {
   captureAssistantTextSelection,
@@ -72,12 +73,13 @@ export function AssistantSelectionToolbar({
   const backgroundThread = use(BackgroundThreadContext);
   const hiddenThread = use(HiddenThreadContext);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const toolbarEnabled = useClientSettings((settings) => settings.chatSelectionToolbarEnabled);
   const gt = useGT();
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const toolbar = toolbarRef.current;
-    if (!toolbar || event.isComposing || event.defaultPrevented) return;
+    if (event.isComposing || event.defaultPrevented) return;
     const citeButton = citeButtonRef.current;
     if (citeButton && !citeButton.disabled) {
       const context = getShortcutContext?.(event.target) ?? {
@@ -96,6 +98,7 @@ export function AssistantSelectionToolbar({
       }
     }
     if (
+      !toolbar ||
       backgroundThread ||
       toolbar.contains(event.target as Node) ||
       event.key !== "Tab" ||
@@ -278,7 +281,10 @@ export function AssistantSelectionToolbar({
   if (!onCite && !onAskInSideChat && !readable) return null;
   return createPortal(
     <div
-      ref={toolbarRef}
+      // Turned off, the toolbar stays mounted for the Cite shortcut, which clicks its button. The
+      // ref is only for a visible one: it claims Tab and Escape.
+      ref={toolbarEnabled ? toolbarRef : undefined}
+      hidden={!toolbarEnabled}
       role="toolbar"
       aria-label={gt`Selection actions`}
       className="fixed z-50 flex flex-wrap gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
