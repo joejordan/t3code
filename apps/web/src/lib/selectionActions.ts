@@ -80,6 +80,7 @@ export function isSelectionRectVisible(rect: SelectionRect, clips: readonly Sele
 export function observeSelectionActions({
   element,
   getActionElement,
+  hasAction,
   restoreAfterScroll = false,
   immediateMultiClick = false,
   onSelection,
@@ -87,6 +88,8 @@ export function observeSelectionActions({
 }: {
   element: HTMLElement;
   getActionElement?: () => HTMLElement | null;
+  /** True when a hidden action still tracks the selection and must dismiss on outside clicks/focus. */
+  hasAction?: () => boolean;
   restoreAfterScroll?: boolean;
   /**
    * Show double- and triple-click selections at once instead of waiting out the multi-click
@@ -109,6 +112,7 @@ export function observeSelectionActions({
 
   const isActionTarget = (target: EventTarget | null) =>
     target !== null && (getActionElement?.()?.contains(target as Node) ?? false);
+  const isActive = () => Boolean(getActionElement?.()) || (hasAction?.() ?? false);
 
   const cancelPending = () => {
     if (timer !== null) view.clearTimeout(timer);
@@ -153,7 +157,7 @@ export function observeSelectionActions({
     dismissed = true;
     restorable = false;
     if (inside) onDismiss("interaction");
-    else if (getActionElement?.()) onDismiss("cancel");
+    else if (isActive()) onDismiss("cancel");
   };
   const onSelectionStart = (event: PointerEvent) => {
     if (!event.isPrimary) return;
@@ -197,7 +201,7 @@ export function observeSelectionActions({
   };
   const onFocusIn = (event: FocusEvent) => {
     if (isActionTarget(event.target)) cancel();
-    else if (!pointerDown && getActionElement?.()) dismiss();
+    else if (!pointerDown && isActive()) dismiss();
   };
   const onScroll = () => {
     cancelPending();

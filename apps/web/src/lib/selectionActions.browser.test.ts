@@ -50,4 +50,47 @@ describe("observeSelectionActions", () => {
     expect(reached).toEqual([]);
     expect(onDismiss).toHaveBeenCalledTimes(3);
   });
+
+  it("dismisses a hidden action on outside pointerdown and focusin without consuming Escape", () => {
+    using stack = new DisposableStack();
+    const element = stack.adopt(document.body.appendChild(document.createElement("div")), (e) =>
+      e.remove(),
+    );
+    const outside = stack.adopt(document.body.appendChild(document.createElement("button")), (e) =>
+      e.remove(),
+    );
+    let active = true;
+    const onDismiss = vi.fn(() => {
+      active = false;
+    });
+    const actions = observeSelectionActions({
+      element,
+      getActionElement: () => null,
+      hasAction: () => active,
+      onSelection: () => {},
+      onDismiss,
+    });
+    stack.defer(() => actions.dispose());
+
+    outside.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, button: 0, isPrimary: true }),
+    );
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(active).toBe(false);
+    window.dispatchEvent(
+      new PointerEvent("pointerup", { bubbles: true, button: 0, isPrimary: true }),
+    );
+
+    active = true;
+    outside.focus();
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    expect(active).toBe(false);
+
+    active = true;
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    outside.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(false);
+    expect(onDismiss).toHaveBeenCalledTimes(3);
+    expect(active).toBe(false);
+  });
 });

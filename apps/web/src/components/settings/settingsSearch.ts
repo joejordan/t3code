@@ -612,6 +612,17 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("scroll position anchor jump bottom end last message reply start reading")],
   },
   {
+    id: "assistant-selection-toolbar",
+    title: msg("Selection toolbar"),
+    to: "/settings/chat",
+    searchTerms: [
+      msg("Replies"),
+      msg(
+        "highlight select text copy popup popover menu cite quote ask side chat read from here reply",
+      ),
+    ],
+  },
+  {
     id: "tool-call-visibility",
     title: msg("Tool calls in chat"),
     to: "/settings/chat",

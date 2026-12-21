@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useClientSettings } from "~/hooks/useSettings";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
 import {
   captureAssistantTextSelection,
@@ -72,12 +73,16 @@ export function AssistantSelectionToolbar({
   const backgroundThread = use(BackgroundThreadContext);
   const hiddenThread = use(HiddenThreadContext);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const enabled = useClientSettings((settings) => settings.assistantSelectionToolbarEnabled);
+  const trackSelection =
+    enabled ||
+    (onCite !== undefined &&
+      keybindings.some((binding) => binding.command === "chat.citeSelection"));
   const gt = useGT();
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    const toolbar = toolbarRef.current;
-    if (!toolbar || event.isComposing || event.defaultPrevented) return;
+    if (event.isComposing || event.defaultPrevented) return;
     const citeButton = citeButtonRef.current;
     if (citeButton && !citeButton.disabled) {
       const context = getShortcutContext?.(event.target) ?? {
@@ -95,7 +100,9 @@ export function AssistantSelectionToolbar({
         return;
       }
     }
+    const toolbar = toolbarRef.current;
     if (
+      !toolbar ||
       backgroundThread ||
       toolbar.contains(event.target as Node) ||
       event.key !== "Tab" ||
@@ -139,7 +146,7 @@ export function AssistantSelectionToolbar({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to document selectionchange and keydown to track text selections in the viewport
   useEffect(() => {
-    if (!viewport) return;
+    if (!viewport || !trackSelection) return;
     const clear = () => setSelection(null);
     const update = (release: SelectionPoint | null) => {
       const nativeSelection = view.getSelection();
@@ -221,6 +228,7 @@ export function AssistantSelectionToolbar({
     const actions = observeSelectionActions({
       element: viewport,
       getActionElement: () => toolbarRef.current,
+      hasAction: () => citeButtonRef.current !== null,
       restoreAfterScroll: true,
       immediateMultiClick: true,
       onSelection: update,
@@ -235,10 +243,11 @@ export function AssistantSelectionToolbar({
       view.document.removeEventListener("selectionchange", actions.selectionChanged);
       actions.dispose();
       actionsRef.current = null;
+      clear();
     };
-  }, [hiddenThread, threadRef, view, viewport]);
+  }, [hiddenThread, threadRef, trackSelection, view, viewport]);
 
-  if (!selection) return null;
+  if (!trackSelection || !selection) return null;
   const tooLong = selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH;
   const dismiss = () => {
     actionsRef.current?.cancel();
@@ -278,7 +287,10 @@ export function AssistantSelectionToolbar({
   if (!onCite && !onAskInSideChat && !readable) return null;
   return createPortal(
     <div
-      ref={toolbarRef}
+      // Turned off, the toolbar stays mounted for the Cite shortcut, which clicks its button. The
+      // ref is only for a visible one: it claims Tab, Escape, and layout measurements.
+      ref={enabled ? toolbarRef : undefined}
+      hidden={!enabled}
       role="toolbar"
       aria-label={gt`Selection actions`}
       className="fixed z-50 flex flex-wrap gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
