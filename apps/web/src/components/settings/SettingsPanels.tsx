@@ -614,6 +614,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage
       ? [gt`Open threads at your last message`]
       : []),
+    ...(settings.chatSelectionToolbarEnabled !==
+    DEFAULT_UNIFIED_SETTINGS.chatSelectionToolbarEnabled
+      ? [gt`Selected text toolbar`]
+      : []),
     ...(settings.screenReaderAnnouncements !== DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements
       ? [gt`Screen reader announcements`]
       : []),
@@ -750,6 +754,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sideThreadOpenTarget: DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget,
       toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
       openThreadsAtLastUserMessage: DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
+      chatSelectionToolbarEnabled: DEFAULT_UNIFIED_SETTINGS.chatSelectionToolbarEnabled,
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
@@ -1593,6 +1598,36 @@ export function ChatSettingsPanel() {
                 updateSettings({ openThreadsAtLastUserMessage: Boolean(checked) })
               }
               aria-label={gt`Open threads at your last message`}
+            />
+          }
+        />
+      </SettingsSection>
+
+      <SettingsSection id="messages" title={gt`Messages`}>
+        <SettingsRow
+          {...setting("chat-selection-toolbar")}
+          description={gt`Show Cite and other actions next to text you select in a reply. A keyboard shortcut for Cite works either way.`}
+          resetAction={
+            settings.chatSelectionToolbarEnabled !==
+            DEFAULT_UNIFIED_SETTINGS.chatSelectionToolbarEnabled ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset selected text toolbar to default`}
+                onClick={() =>
+                  updateSettings({
+                    chatSelectionToolbarEnabled:
+                      DEFAULT_UNIFIED_SETTINGS.chatSelectionToolbarEnabled,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.chatSelectionToolbarEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ chatSelectionToolbarEnabled: Boolean(checked) })
+              }
+              aria-label={gt`Selected text toolbar`}
             />
           }
         />
