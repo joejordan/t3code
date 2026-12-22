@@ -614,6 +614,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage
       ? [gt`Open threads at your last message`]
       : []),
+    ...(settings.assistantSelectionToolbarEnabled !==
+    DEFAULT_UNIFIED_SETTINGS.assistantSelectionToolbarEnabled
+      ? [gt`Selection toolbar`]
+      : []),
     ...(settings.screenReaderAnnouncements !== DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements
       ? [gt`Screen reader announcements`]
       : []),
@@ -750,6 +754,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sideThreadOpenTarget: DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget,
       toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
       openThreadsAtLastUserMessage: DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
+      assistantSelectionToolbarEnabled: DEFAULT_UNIFIED_SETTINGS.assistantSelectionToolbarEnabled,
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
@@ -1593,6 +1598,36 @@ export function ChatSettingsPanel() {
                 updateSettings({ openThreadsAtLastUserMessage: Boolean(checked) })
               }
               aria-label={gt`Open threads at your last message`}
+            />
+          }
+        />
+      </SettingsSection>
+
+      <SettingsSection id="replies" title={gt`Replies`}>
+        <SettingsRow
+          {...setting("assistant-selection-toolbar")}
+          description={gt`Show Cite and other actions next to text you select in a reply. To cite with it off, bind Chat: Cite Selection in Keybindings.`}
+          resetAction={
+            settings.assistantSelectionToolbarEnabled !==
+            DEFAULT_UNIFIED_SETTINGS.assistantSelectionToolbarEnabled ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset selection toolbar to default`}
+                onClick={() =>
+                  updateSettings({
+                    assistantSelectionToolbarEnabled:
+                      DEFAULT_UNIFIED_SETTINGS.assistantSelectionToolbarEnabled,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.assistantSelectionToolbarEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ assistantSelectionToolbarEnabled: Boolean(checked) })
+              }
+              aria-label={gt`Selection toolbar`}
             />
           }
         />
